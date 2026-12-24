@@ -1,9 +1,6 @@
 <!DOCTYPE html>
 <!-- ══════════════════════════════════════════════════════════════════
      EXAMEN FINAL · CÁLCULO INTEGRAL · UNITI
-     VERSIÓN: v7.0 · envío confirmado, calificación estimada visible al
-     alumno, calificación oficial decidida por el docente, panel con
-     estado real, revisión por ítem con comentarios y reglas de cambio.
      ══════════════════════════════════════════════════════════════════ -->
 <html lang="es">
 <head>
@@ -21,10 +18,6 @@ window.MathJax = {
 <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
 
 <style>
 :root{
@@ -370,7 +363,7 @@ body{font-family:'Inter','Segoe UI',sans-serif;background:var(--bg);color:var(--
       <button class="btn btn-primary" onclick="doRegister()">Crear cuenta</button>
       <div class="toggle">¿Ya tienes cuenta? <a onclick="toggleRegister()">Iniciar sesión</a></div>
     </div>
-    <div class="demo-note">🔐 Acceso seguro con Firebase Authentication</div>
+    <div class="demo-note">🔐 Acceso local: los datos se guardan solo en este navegador</div>
   </div>
 </div>
 
@@ -434,7 +427,7 @@ body{font-family:'Inter','Segoe UI',sans-serif;background:var(--bg);color:var(--
 
       <section class="evidence-card">
         <h2>📎 Evidencia del Procedimiento-Solucionario</h2>
-        <p class="desc">Sube tu procedimiento completo en <strong>PDF</strong> o <strong>imagen-foto de tu cuaderno</strong>. Máximo <strong>4 archivos</strong> en total. Usa el botón <strong>Enviar evidencia</strong> para mandarlos al docente. Si te equivocas: la <strong>×</strong> quita un archivo pendiente y el botón <strong>Cancelar entrega</strong> retira uno ya enviado.</p>
+        <p class="desc">Sube tu procedimiento completo en <strong>PDF</strong> o <strong>imagen-foto de tu cuaderno</strong>. Máximo <strong>4 archivos</strong> en total. Usa el botón <strong>Enviar evidencia por correo</strong>: se prepara un correo a <strong>d003@uniitags.edu.mx</strong> con tus archivos y un respaldo de tus respuestas (.json). Al final, confirma que lo enviaste. Si te equivocas: la <strong>×</strong> quita un archivo pendiente y el botón <strong>Cancelar entrega</strong> retira uno ya enviado.</p>
         <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
           <div class="icon">📤</div>
           <div class="text">Arrastra archivos o haz clic para seleccionar</div>
@@ -442,8 +435,9 @@ body{font-family:'Inter','Segoe UI',sans-serif;background:var(--bg);color:var(--
         </div>
         <input type="file" id="fileInput" class="file-input" multiple accept=".pdf,.jpg,.jpeg,.png,.heic">
         <div class="file-list" id="fileList"></div>
+        <div id="correoEstado"></div>
         <div id="evidenceActions" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px">
-          <button class="btn btn-success" id="btnSendEvidence" onclick="sendEvidence()">📤 Enviar evidencia al docente</button>
+          <button class="btn btn-success" id="btnSendEvidence" onclick="sendEvidence()">📧 Enviar evidencia por correo a d003@uniitags.edu.mx</button>
           <span style="font-size:.82rem;color:var(--muted)">Solo se envían los archivos nuevos.</span>
         </div>
         <div class="evidence-note hidden" id="driveClosedNote">🔒 La recepción de evidencias está cerrada por el docente.</div>
@@ -465,7 +459,7 @@ body{font-family:'Inter','Segoe UI',sans-serif;background:var(--bg);color:var(--
     <!-- PROFESSOR VIEW -->
     <div id="profView" class="hidden">
       <section class="info-card">
-        <h2>🎓 Panel del Docente · Dr. J. Adrián Cerda R. <span style="font-size:.72rem;font-weight:600;color:var(--muted);vertical-align:middle">· v7.0</span></h2>
+        <h2>🎓 Panel del Docente · Dr. J. Adrián Cerda R. <span style="font-size:.72rem;font-weight:600;color:var(--muted);vertical-align:middle">· v8.0 local</span></h2>
         <div class="prof-tabs">
           <button class="prof-tab active" data-ptab="students" onclick="switchProfTab('students')">👥 Estudiantes</button>
           <button class="prof-tab" data-ptab="config" onclick="switchProfTab('config')">⚙️ Configuración</button>
@@ -482,10 +476,16 @@ body{font-family:'Inter','Segoe UI',sans-serif;background:var(--bg);color:var(--
               <option value="normal">Modo normal</option>
             </select>
           </div>
+          <div class="config-row" style="margin-bottom:6px">
+            <label style="min-width:auto">📥 Importar respaldos de alumnos (.json):</label>
+            <input type="file" id="impRespaldo" accept=".json,application/json" multiple onchange="importarRespaldos(this.files)">
+          </div>
+          <p style="font-size:.8rem;color:var(--muted);margin-bottom:12px">Cada alumno envía por correo un archivo <strong>Respaldo_Examen_matricula.json</strong>. Impórtalo para revisar sus respuestas, decidir ítems y autorizar la calificación oficial. Las evidencias (PDF/fotos) llegan en el correo.</p>
           <div id="studentsList"><p style="color:var(--muted);font-size:.88rem">Cargando... o sin envíos aún.</p></div>
         </div>
 
         <div class="prof-tab-content" id="ptab-config">
+          <div class="demo-banner">🖥️ <strong>Modo local:</strong> estos ajustes solo se guardan en este navegador.</div>
           <div class="config-section">
             <h3>🧩 Modo alternativo (alumnos con adaptaciones)</h3>
             <p style="font-size:.85rem;color:var(--muted);margin-bottom:10px">Escribe una matrícula por línea, seguida de los minutos por ejercicio (de 1 a 360), separados por coma. Ejemplo: <code>2024-CI-039, 180</code>. Con la fecha global el alumno ve el ejercicio 1 ese día, el 2 al día siguiente, y así hasta el 4. En las tarjetas de abajo puedes reprogramar cada ejercicio de forma independiente.</p>
@@ -507,14 +507,6 @@ body{font-family:'Inter','Segoe UI',sans-serif;background:var(--bg);color:var(--
             </div>
             <div style="font-size:.82rem;color:var(--muted);margin-top:6px">Rango: 0 a 360 min (6 horas)</div>
             <button class="btn btn-success btn-sm" onclick="saveDefaultDuration()" style="margin-top:10px">💾 Guardar duración</button>
-          </div>
-          <div class="config-section">
-            <h3>📁 Evidencias en Drive</h3>
-            <p style="font-size:.85rem;color:var(--muted);margin-bottom:10px">Cada alumno puede enviar hasta 4 archivos. Cierra la recepción cuando termine el examen.</p>
-            <div class="config-row">
-              <span id="driveStatus" style="font-weight:600">Estado: —</span>
-              <button class="btn btn-sm btn-danger" id="btnDriveToggle" onclick="toggleDriveReception()">Cerrar recepción de evidencias</button>
-            </div>
           </div>
           <div class="config-section">
             <h3>🔒 Cerrar examen</h3>
@@ -573,15 +565,6 @@ body{font-family:'Inter','Segoe UI',sans-serif;background:var(--bg);color:var(--
 </template>
 
 <script>
-window.FIREBASE_CONFIG = {
-  apiKey: "AIzaSyDHC-j7RMJ5t9TBY-Z5BnRPpvn3Dvun9EY",
-  authDomain: "uniti-examenes.firebaseapp.com",
-  projectId: "uniti-examenes",
-  storageBucket: "uniti-examenes.firebasestorage.app",
-  messagingSenderId: "976953182186",
-  appId: "1:976953182186:web:dc99d84f564cfc03795493"
-};
-
 window.EXAM_CONFIG = {
   examId:                   "calc-integral-final-1",
   collection:               "examenes_calculo_1",
@@ -589,7 +572,9 @@ window.EXAM_CONFIG = {
   professorEmail:           "d003@uniitags.edu.mx",
   claveAlumnos:             "eXamenFinaL",
   dominioAlumnos:           "@uniitags.edu.mx",
-  driveEndpoint:            "https://script.google.com/macros/s/AKfycbyFbNGUyrP2V0noWfydtsRcc-Wb13O1F1E3gZVGMTuK6fVIJ49pYtnMrGRSArCAS7pr7w/exec",
+  correoDocente:            "d003@uniitags.edu.mx",
+  professorPassword:        "cerda2025",
+  maxAdjuntosMB:            25,
   maxArchivos:              4,
   pdfRequiereAutorizacion:  false,
   defaultDurationMinutes:   90,
@@ -673,7 +658,7 @@ let examConfig = window.EXAM_CONFIG || {
 let cfgCache = {}, cfgUnsub = null;
 let authUnsub = null;
 let especialesCache = {};
-let driveAbierto = true;
+
 let examenCerradoPanel = false;
 let especialesLoaded = false;
 
@@ -682,22 +667,216 @@ let cfgProfUnsub = null;
 let allStudentExams = [];
 let REV = null;
 
-function initFirebase(){
-  if (typeof window.FIREBASE_CONFIG !== 'undefined'
-      && window.FIREBASE_CONFIG.apiKey
-      && !window.FIREBASE_CONFIG.apiKey.includes('REEMPLAZAR')){
-    try {
-      firebase.initializeApp(window.FIREBASE_CONFIG);
-      FB = { auth: firebase.auth(), db: firebase.firestore(), storage: firebase.storage() };
-      FIREBASE_ENABLED = true;
-      FB.auth.onAuthStateChanged(handleAuthState);
-      if (window.pdfjsLib) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc =
-          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+/* ============================================================
+   ALMACENAMIENTO LOCAL (sustituye a Firebase; sin servidor)
+   Expone solo lo que usa el examen: colecciones y documentos,
+   consultas simples (==, limit), escuchas y una cuenta local.
+   Todo se guarda en localStorage de ESTE navegador.
+   ============================================================ */
+const LocalBackend = (function(){
+  const ID = (window.EXAM_CONFIG && window.EXAM_CONFIG.examId) || 'examen';
+  const KEY_DB   = 'uniti_local_db_' + ID;
+  const KEY_AUTH = 'uniti_local_auth_' + ID;
+  const mem = {};
+  const rawGet = k => { try { return localStorage.getItem(k); } catch(e){ return mem[k] ?? null; } };
+  const rawSet = (k, v) => { try { localStorage.setItem(k, v); } catch(e){ mem[k] = v; } };
+  const load = k => { try { return JSON.parse(rawGet(k) || '{}') || {}; } catch(e){ return {}; } };
+  const save = (k, o) => rawSet(k, JSON.stringify(o));
+  const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  const sameVal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const norm = e => String(e || '').trim().toLowerCase();
+
+  const FieldValue = {
+    serverTimestamp: () => ({ __op: 'ts' }),
+    delete: () => ({ __op: 'del' }),
+    arrayUnion: (...items) => ({ __op: 'union', items }),
+    arrayRemove: (...items) => ({ __op: 'remove', items })
+  };
+
+  function resolveValue(v, prev){
+    if (v && typeof v === 'object' && !Array.isArray(v)){
+      if (v.__op === 'ts') return { __ts: Date.now() };
+      if (v.__op === 'del') return undefined;
+      if (v.__op === 'union'){
+        const arr = Array.isArray(prev) ? prev.slice() : [];
+        v.items.forEach(i => { if (!arr.some(x => sameVal(x, i))) arr.push(i); });
+        return arr;
       }
-      return true;
-    } catch(e){ console.error("Firebase init error:", e); }
+      if (v.__op === 'remove'){
+        const arr = Array.isArray(prev) ? prev : [];
+        return arr.filter(x => !v.items.some(i => sameVal(i, x)));
+      }
+      const o = {};
+      Object.keys(v).forEach(k => { const r = resolveValue(v[k], prev && prev[k]); if (r !== undefined) o[k] = r; });
+      return o;
+    }
+    return v;
   }
+  function applyPatch(target, patch){
+    Object.keys(patch).forEach(k => {
+      const parts = k.split('.');
+      let obj = target;
+      for (let i = 0; i < parts.length - 1; i++){
+        if (!obj[parts[i]] || typeof obj[parts[i]] !== 'object') obj[parts[i]] = {};
+        obj = obj[parts[i]];
+      }
+      const last = parts[parts.length - 1];
+      const val = resolveValue(patch[k], obj[last]);
+      if (val === undefined) delete obj[last]; else obj[last] = val;
+    });
+    return target;
+  }
+  function hydrate(v){
+    if (Array.isArray(v)) return v.map(hydrate);
+    if (v && typeof v === 'object'){
+      if (Object.keys(v).length === 1 && typeof v.__ts === 'number'){
+        const ms = v.__ts;
+        return { __ts: ms, toMillis: () => ms, toDate: () => new Date(ms) };
+      }
+      const o = {}; Object.keys(v).forEach(k => { o[k] = hydrate(v[k]); }); return o;
+    }
+    return v;
+  }
+
+  const getAll = () => load(KEY_DB);
+  const listeners = [];
+  function snapOf(path, id){
+    const d = (getAll()[path] || {})[id];
+    return { id, exists: d !== undefined, data: () => (d === undefined ? undefined : hydrate(d)) };
+  }
+  function colSnap(path, conds, lim){
+    const col = getAll()[path] || {};
+    let ids = Object.keys(col).filter(id => conds.every(([f, op, v]) => op === '==' ? sameVal(col[id][f], v) : true));
+    if (lim) ids = ids.slice(0, lim);
+    const docs = ids.map(id => ({ id, ref: docRef(path, id), exists: true, data: () => hydrate(col[id]) }));
+    return { docs, empty: docs.length === 0, size: docs.length };
+  }
+  function fire(l){
+    try {
+      if (l.id !== undefined) l.cb(snapOf(l.path, l.id));
+      else l.cb(colSnap(l.path, l.conds || [], l.lim || 0));
+    } catch(e){ console.error(e); }
+  }
+  function notify(path, id){
+    listeners.slice().forEach(l => {
+      if (l.path !== path) return;
+      if (l.id !== undefined && l.id !== id) return;
+      fire(l);
+    });
+  }
+  function subscribe(l){
+    listeners.push(l); fire(l);
+    return () => { const i = listeners.indexOf(l); if (i >= 0) listeners.splice(i, 1); };
+  }
+  function writeDoc(path, id, data, merge){
+    const all = getAll(); all[path] = all[path] || {};
+    const base = (merge && all[path][id]) ? all[path][id] : {};
+    all[path][id] = applyPatch(base, data || {});
+    save(KEY_DB, all); notify(path, id);
+  }
+  function docRef(path, id){
+    return {
+      id, path,
+      get: () => Promise.resolve(snapOf(path, id)),
+      set: (data, opts) => { writeDoc(path, id, data, !!(opts && opts.merge)); return Promise.resolve(); },
+      update: data => {
+        if (!((getAll()[path] || {})[id])) return Promise.reject(Object.assign(new Error('No existe el documento'), { code: 'not-found' }));
+        writeDoc(path, id, data, true); return Promise.resolve();
+      },
+      delete: () => { const all = getAll(); if (all[path]) delete all[path][id]; save(KEY_DB, all); notify(path, id); return Promise.resolve(); },
+      onSnapshot: cb => subscribe({ path, id, cb })
+    };
+  }
+  function colOf(path, conds, lim){
+    return {
+      doc: id => docRef(path, id || newId()),
+      add: data => { const id = newId(); writeDoc(path, id, data, false); return Promise.resolve(docRef(path, id)); },
+      where: (f, op, v) => colOf(path, conds.concat([[f, op, v]]), lim),
+      limit: n => colOf(path, conds, n),
+      get: () => Promise.resolve(colSnap(path, conds, lim)),
+      onSnapshot: cb => subscribe({ path, cb, conds, lim })
+    };
+  }
+  const db = {
+    collection: path => colOf(path, [], 0),
+    batch(){
+      const ops = [];
+      const b = {
+        update: (ref, data) => { ops.push(() => ref.update(data)); return b; },
+        set: (ref, data, opts) => { ops.push(() => ref.set(data, opts)); return b; },
+        delete: ref => { ops.push(() => ref.delete()); return b; },
+        commit: () => { ops.forEach(op => op()); return Promise.resolve(); }
+      };
+      return b;
+    }
+  };
+
+  const mkUser = (email, uid) => ({
+    uid, email, displayName: email,
+    getIdToken: () => Promise.resolve('local'),
+    getIdTokenResult: () => Promise.resolve({ claims: {} })
+  });
+  const auth = {
+    currentUser: null,
+    _cbs: [],
+    onAuthStateChanged(cb){
+      this._cbs.push(cb);
+      setTimeout(() => cb(this.currentUser), 0);
+      return () => { this._cbs = this._cbs.filter(f => f !== cb); };
+    },
+    _emit(){ this._cbs.forEach(cb => cb(this.currentUser)); },
+    signInWithEmailAndPassword(email, pass){
+      const A = load(KEY_AUTH), acc = (A.accounts || {})[norm(email)];
+      if (!acc || acc.password !== pass) return Promise.reject({ code: 'auth/invalid-credential', message: 'invalid-credential' });
+      A.session = { uid: acc.uid, email: norm(email) }; save(KEY_AUTH, A);
+      this.currentUser = mkUser(norm(email), acc.uid); this._emit();
+      return Promise.resolve({ user: this.currentUser });
+    },
+    createUserWithEmailAndPassword(email, pass){
+      const A = load(KEY_AUTH); A.accounts = A.accounts || {};
+      const e = norm(email);
+      if (A.accounts[e]) return Promise.reject({ code: 'auth/email-already-in-use', message: 'Ese correo ya tiene cuenta en este equipo.' });
+      const uid = 'u_' + newId();
+      A.accounts[e] = { uid, password: pass }; A.session = { uid, email: e }; save(KEY_AUTH, A);
+      this.currentUser = mkUser(e, uid);
+      setTimeout(() => this._emit(), 0);
+      return Promise.resolve({ user: this.currentUser });
+    },
+    signOut(){
+      const A = load(KEY_AUTH); delete A.session; save(KEY_AUTH, A);
+      this.currentUser = null; this._emit(); return Promise.resolve();
+    }
+  };
+
+  function ensureTeacher(){
+    const A = load(KEY_AUTH); A.accounts = A.accounts || {};
+    A.accounts[norm(examConfig.professorEmail)] = { uid: 'docente', password: examConfig.professorPassword || '' };
+    save(KEY_AUTH, A);
+  }
+  function build(){
+    ensureTeacher();
+    const A = load(KEY_AUTH);
+    auth.currentUser = (A.session && A.accounts && A.accounts[A.session.email])
+      ? mkUser(A.session.email, A.session.uid) : null;
+    window.addEventListener('storage', e => { if (e.key === KEY_DB) listeners.slice().forEach(fire); });
+    return { db, auth };
+  }
+  return { build, FieldValue };
+})();
+/* Alias: el resto del código usa firebase.firestore.FieldValue; aquí apunta al almacenamiento local. */
+const firebase = { firestore: { FieldValue: LocalBackend.FieldValue } };
+
+function initFirebase(){
+  try{
+    FB = LocalBackend.build();
+    FIREBASE_ENABLED = true;   /* true = almacenamiento local activo */
+    FB.auth.onAuthStateChanged(handleAuthState);
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+    return true;
+  }catch(e){ console.error('Error al iniciar el almacenamiento local:', e); }
   document.getElementById('demoBanner').classList.remove('hidden');
   FIREBASE_ENABLED = false;
   return false;
@@ -1159,6 +1338,7 @@ async function initStudentExam(){
     STATE.ejerciciosInicio  = d.ejerciciosInicio || {};
     STATE.ejerciciosFinalizados = d.ejerciciosFinalizados || {};
     STATE.registro          = d;
+    STATE.envioCorreo = d.envioCorreo || null;
     const prevEvs = d.evidencias || [];
     STATE.files             = prevEvs.map(e=>({name:e.nombre||'archivo',size:e.size||0,type:e.tipo||'',url:e.url||'',dataURL:null,enviado:true}));
     STATE.enviadasPrevias   = 0;
@@ -1629,10 +1809,6 @@ async function reintentarEnvio(){
   const ok = await guardarExamenEnNube();
   if(!ok) return;
   mostrarEnvioPendiente(false);
-  for(const f of STATE.files.filter(x=>!x.enviado)){
-    const url = await uploadEvidenceToCloud(STATE.examDocId, f);
-    if(url) f.enviado = true;
-  }
   renderFileList();
   listenAuthorization();
   renderGradeCard();
@@ -1668,10 +1844,6 @@ async function submitExam(autoSubmit){
   if(FIREBASE_ENABLED && currentUser && STATE.examDocId){
     confirmado = await guardarExamenEnNube();
     if(confirmado){
-      for(const f of STATE.files.filter(x=>!x.enviado)){
-        const url=await uploadEvidenceToCloud(STATE.examDocId,f);
-        if(url) f.enviado=true;
-      }
       renderFileList();
       listenAuthorization();
       mostrarEnvioPendiente(false);
@@ -1762,123 +1934,173 @@ function renderFileList(){
   const c=document.createElement('div');c.className='files-count';
   c.textContent=`${usados}/${examConfig.maxArchivos} archivos usados`;
   list.appendChild(c);
+  renderCorreoEstado();
 }
 function removeFile(idx){STATE.files.splice(idx,1);renderFileList()}
 
-/* Cancela la entrega de un archivo YA ENVIADO.
-   Orden: 1) quita el registro en Firestore, 2) borra el archivo en Drive.
-   Así, si Drive falla, el registro ya no apunta al archivo y solo queda un
-   archivo huérfano que el docente puede eliminar. */
-async function cancelEvidence(idx){
-  const f=STATE.files[idx];
-  if(!f||!f.enviado)return;
-  if(STATE.submitted){toast('El examen ya fue enviado: ya no puedes cancelar entregas','warning');return}
-  const cerrada=cfgCache.evidenciasAbiertas===false;
-  let msg=`¿Cancelar la entrega de "${f.name}"?\n\nEl archivo dejará de aparecer en tu registro y en el panel del docente, y se enviará a la papelera de Drive.`;
-  if(cerrada)msg='La recepción de evidencias está cerrada por el docente.\n\n'+msg+'\n(No podrás subir un reemplazo hasta que el docente la reabra.)';
-  if(!confirm(msg))return;
-  if(!FIREBASE_ENABLED||!currentUser){f.enviado=false;renderFileList();toast('Entrega cancelada','success');return}
-  try{
-    const ref=FB.db.collection(examConfig.collection).doc(STATE.examDocId);
-    const snap=await ref.get();
-    const evs=(snap.data()&&snap.data().evidencias)||[];
-    const target=evs.find(e=>e.nombre===f.name&&(f.size==null||e.size==null||e.size===f.size));
-    await ref.update({evidencias: target
-      ? firebase.firestore.FieldValue.arrayRemove(target)
-      : evs.filter(e=>e.nombre!==f.name)});
-  }catch(e){
-    console.error(e);
-    toast('No se pudo cancelar la entrega: '+e.message,'error');
-    return;
-  }
-  const drv=await borrarEnDrive(f);
-  if(!drv.ok) toast('Entrega cancelada en el sistema. No se pudo borrar en Drive ('+drv.error+'); el docente puede eliminarlo a mano.','warning');
-  STATE.files.splice(idx,1);
-  renderFileList();
-  if(drv.ok) toast('✓ Entrega cancelada: puedes subir otro archivo si lo necesitas','success');
+/* ============================================================
+   EVIDENCIA POR CORREO (sin servidor)
+   El navegador no puede adjuntar archivos a un correo por sí solo:
+   1) Si el dispositivo lo permite, abre el menú de compartir con los
+      archivos (típico en celular): elige Gmail y escribe el destinatario.
+   2) Si no, descarga los archivos y abre Gmail con destinatario y asunto
+      listos; el alumno solo adjunta los archivos descargados.
+   3) El alumno confirma que envió el correo. La confirmación se guarda en
+      este navegador; la entrega no puede verificarla la página.
+   ============================================================ */
+function archivoDesdeDataURL(dataURL, nombre, tipo){
+  const b64 = String(dataURL).split(',')[1] || '';
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new File([bytes], nombre, { type: tipo || 'application/octet-stream' });
 }
-
-async function borrarEnDrive(f){
-  try{
-    const m=(f.url||'').match(/\/d\/([A-Za-z0-9_-]+)/);
-    if(!m) return {ok:false, error:'sin identificador de Drive'};
-    const idToken=await FB.auth.currentUser.getIdToken();
-    const res=await fetch(examConfig.driveEndpoint,{
-      method:"POST",
-      headers:{ "Content-Type":"text/plain;charset=utf-8" },
-      body: JSON.stringify({
-        action:"delete",
-        idToken,
-        examDocId: STATE.examDocId,
-        collection: examConfig.collection,
-        fileId: m[1]
-      })
-    });
-    const j=await res.json();
-    if(!j.ok) return {ok:false, error:j.error||'error desconocido'};
-    return {ok:true};
-  }catch(e){
-    console.error(e);
-    return {ok:false, error:e.message};
-  }
+function descargarArchivo(file){
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('a');
+  a.href = url; a.download = file.name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+function urlGmailRedactar(para, asunto, cuerpo){
+  return 'https://mail.google.com/mail/?view=cm&fs=1'
+    + '&to=' + encodeURIComponent(para)
+    + '&su=' + encodeURIComponent(asunto)
+    + '&body=' + encodeURIComponent(cuerpo);
+}
+function nombreRespaldo(){
+  const mat = (document.getElementById('studentMatricula').value || 'alumno').trim().replace(/[^A-Za-z0-9_-]/g, '_');
+  return `Respaldo_Examen_${mat}.json`;
+}
+function construirRespaldo(){
+  const st = getStudentInfo();
+  const s = evaluateExam();
+  return {
+    tipo: 'respaldo_examen', version: 'v8.0-local', materia: examConfig.subject, examId: examConfig.examId,
+    nombre: st.name, matricula: st.mat, grupo: st.group, fecha: st.date,
+    inicioEn: STATE.startedAt ? new Date(STATE.startedAt).toISOString() : null,
+    enviado: STATE.submitted === true,
+    respuestas: STATE.answers,
+    ejerciciosInicio: STATE.ejerciciosInicio,
+    ejerciciosFinalizados: STATE.ejerciciosFinalizados,
+    puntajeAuto: STATE.submitted ? s.total : null,
+    evidencias: STATE.files.map(f => ({ nombre: f.name, tipo: f.type, size: f.size })),
+    generadoEn: new Date().toISOString()
+  };
+}
+function renderCorreoEstado(){
+  const el = document.getElementById('correoEstado');
+  if (!el) return;
+  const c = STATE.envioCorreo;
+  if (!c){ el.innerHTML = ''; return; }
+  const fecha = new Date(c.confirmadoEn).toLocaleString('es-MX', { timeZone: 'America/Mexico_City' });
+  el.innerHTML = `<div class="ej-finalizado" style="margin-top:12px">✓ Envío confirmado por el alumno el ${fecha} a <strong>${esc(c.destino)}</strong> (${c.archivos.length} archivo(s), incluido el respaldo .json).<div style="font-weight:400;font-size:.78rem;margin-top:4px">Esta confirmación es del alumno: el navegador no puede verificar que el correo llegó.</div></div>`;
 }
 
 async function sendEvidence(){
-  if(!FIREBASE_ENABLED||!currentUser){toast('Modo demo: no disponible','warning');return}
-  if(cfgCache.evidenciasAbiertas===false){toast('La recepción de evidencias está cerrada','warning');return}
-  const pendientes=STATE.files.filter(f=>!f.enviado);
-  if(!pendientes.length){toast('No hay archivos nuevos por enviar','warning');return}
-  const btn=document.getElementById('btnSendEvidence');
-  btn.disabled=true;btn.textContent='Enviando...';
-  let ok=0;
-  for(const f of pendientes){
-    const url=await uploadEvidenceToCloud(STATE.examDocId,f);
-    if(!url)break;
-    f.enviado=true;f.url=url;ok++;
-    renderFileList();
+  if (!FIREBASE_ENABLED || !currentUser){ toast('Inicia sesión para enviar tu evidencia','warning'); return; }
+  const pendientes = STATE.files.filter(f => !f.enviado);
+  if (!pendientes.length){ toast('No hay archivos nuevos por enviar','warning'); return; }
+  if (pendientes.some(f => !f.dataURL)){ toast('Vuelve a seleccionar tus archivos: se perdieron al recargar la página','warning'); return; }
+  const correo = examConfig.correoDocente;
+  const st = getStudentInfo();
+  const adjuntos = pendientes.map(f => archivoDesdeDataURL(f.dataURL, f.name, f.type));
+  const respaldo = new File([JSON.stringify(construirRespaldo(), null, 2)], nombreRespaldo(), { type: 'application/json' });
+  const todos = [...adjuntos, respaldo];
+  const mb = todos.reduce((s, f) => s + f.size, 0) / 1048576;
+  if (mb > examConfig.maxAdjuntosMB){
+    toast(`Los adjuntos pesan ${mb.toFixed(1)} MB; el límite es ${examConfig.maxAdjuntosMB} MB. Quita algún archivo.`,'error');
+    return;
   }
-  btn.disabled=false;btn.textContent='📤 Enviar evidencia al docente';
-  renderFileList();
-  if(ok===pendientes.length)toast(`✓ ${ok} archivo(s) enviados al docente`,'success');
-}
+  const asunto = `Evidencia Examen Final · Cálculo Integral · ${st.name} · ${st.mat}`;
+  const cuerpo = `Buen día, Dr. Cerda:\n\nAdjunto mi evidencia del Examen Final de Cálculo Integral.\n\nNombre: ${st.name}\nMatrícula: ${st.mat}\nGrupo: ${st.group}\n\nArchivos adjuntos:\n${todos.map(f => '- ' + f.name).join('\n')}\n\nAtentamente,\n${st.name}`;
 
-function nombreParaArchivo(nombre){
-  return (nombre||'alumno').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
-    .replace(/[^A-Za-z0-9]+/g,'_').replace(/^_+|_+$/g,'') || 'alumno';
-}
-
-async function uploadEvidenceToCloud(examId, file){
+  let compartido = false;
+  if (navigator.canShare && navigator.canShare({ files: todos })){
+    try{
+      await navigator.share({ files: todos, title: asunto, text: `Para: ${correo}\n\n${cuerpo}` });
+      compartido = true;
+    }catch(e){
+      if (e && e.name === 'AbortError'){ toast('Envío cancelado. Tus archivos siguen pendientes.','warning'); return; }
+      console.error(e);
+    }
+  }
+  if (!compartido){
+    todos.forEach(descargarArchivo);
+    window.open(urlGmailRedactar(correo, asunto, cuerpo), '_blank');
+    toast(`Archivos descargados. Adjúntalos en el correo dirigido a ${correo}.`,'warning');
+  }
+  if (!confirm(`¿Confirmas que YA enviaste el correo con ${todos.length} archivo(s) a ${correo}?\n\nAceptar: sí, lo envié.\nCancelar: todavía no.`)){
+    toast('Sin confirmar: tus archivos siguen pendientes.','warning');
+    return;
+  }
+  const ahora = new Date().toISOString();
+  pendientes.forEach(f => { f.enviado = true; });
+  STATE.envioCorreo = { confirmadoEn: ahora, destino: correo, archivos: todos.map(f => f.name) };
   try{
-    const idToken = await FB.auth.currentUser.getIdToken();
-    const matricula = document.getElementById('studentMatricula').value;
-    const alumno = nombreParaArchivo(document.getElementById('studentName').value);
-    const res = await fetch(examConfig.driveEndpoint, {
-      method:"POST",
-      headers:{ "Content-Type":"text/plain;charset=utf-8" },
-      body: JSON.stringify({
-        action:"upload",
-        idToken,
-        matricula,
-        collection: examConfig.collection,
-        name: `${alumno}_${file.name}`,
-        mimeType: file.type || "application/octet-stream",
-        base64: file.dataURL.split(',')[1]
-      })
+    await FB.db.collection(examConfig.collection).doc(STATE.examDocId).update({
+      evidencias: firebase.firestore.FieldValue.arrayUnion(...pendientes.map(f => ({ nombre: f.name, tipo: f.type, size: f.size, subidoEn: ahora }))),
+      envioCorreo: STATE.envioCorreo
     });
-    const j = await res.json();
-    if (!j.ok) throw new Error(j.error);
-    await FB.db.collection(examConfig.collection).doc(examId).update({
-      evidencias: firebase.firestore.FieldValue.arrayUnion({
-        url: j.url, nombre: file.name, tipo: file.type, size: file.size,
-        subidoEn: new Date().toISOString()
-      })
-    });
-    return j.url;
   }catch(e){
-    console.error("Upload error:", e);
-    toast("Error al enviar evidencia: " + e.message, "error");
-    return null;
+    console.error(e);
+    toast('Confirmado, pero no se pudo guardar en este navegador: ' + e.message, 'error');
   }
+  renderFileList();
+  toast(`✓ Envío de evidencia confirmado (${pendientes.length} archivo(s))`, 'success');
+}
+
+async function cancelEvidence(idx){
+  const f = STATE.files[idx];
+  if (!f || !f.enviado) return;
+  if (STATE.submitted){ toast('El examen ya fue enviado: ya no puedes cancelar entregas','warning'); return; }
+  if (!confirm(`¿Quitar "${f.name}" de tu registro de entregas?\n\nSi ya enviaste el correo, el docente ya lo recibió: esto solo quita el registro en este navegador.`)) return;
+  STATE.files.splice(idx, 1);
+  if (FIREBASE_ENABLED && currentUser && STATE.examDocId){
+    try{
+      const ref = FB.db.collection(examConfig.collection).doc(STATE.examDocId);
+      const snap = await ref.get();
+      const evs = (snap.data() && snap.data().evidencias) || [];
+      await ref.update({ evidencias: evs.filter(e => e.nombre !== f.name) });
+    }catch(e){
+      console.error(e);
+      toast('No se pudo actualizar el registro: ' + e.message, 'error');
+    }
+  }
+  renderFileList();
+  toast('Registro de entrega quitado', 'success');
+}
+
+async function importarRespaldos(fileList){
+  if (!FIREBASE_ENABLED){ toast('Almacenamiento no disponible','error'); return; }
+  let ok = 0; const errores = [];
+  for (const f of Array.from(fileList || [])){
+    try{
+      const r = JSON.parse(await f.text());
+      if (r.tipo !== 'respaldo_examen' || !r.matricula) throw new Error('no es un respaldo de examen válido');
+      const mat = String(r.matricula).toUpperCase().trim();
+      const ref = FB.db.collection(examConfig.collection).doc('imp_' + mat.replace(/[^A-Z0-9_-]/g, '_'));
+      const prev = await ref.get();
+      const p = prev.exists ? prev.data() : {};
+      if (p.estado === 'autorizado'){ errores.push(`${mat}: ya tiene calificación oficial`); continue; }
+      const enviado = r.enviado === true;
+      const s = evaluateExam(r.respuestas || {}, p.ajustesDocente || {}, p.ajustesEjercicio || {});
+      await ref.set({
+        uid: 'imp-' + mat, nombre: r.nombre || '', matricula: mat, grupo: r.grupo || '', fecha: r.fecha || '',
+        materia: examConfig.subject, respuestas: r.respuestas || {},
+        ejerciciosInicio: r.ejerciciosInicio || {}, ejerciciosFinalizados: r.ejerciciosFinalizados || {},
+        estado: enviado ? 'pendiente_revision' : 'en_progreso', envioConfirmado: enviado,
+        evidencias: Array.isArray(r.evidencias) ? r.evidencias : [],
+        envioCorreo: r.envioCorreo || p.envioCorreo || null,
+        puntajeAuto: s.total, detalleEjercicios: s.perExercise,
+        importadoEn: new Date().toISOString()
+      }, { merge: true });
+      ok++;
+    }catch(e){ errores.push(`${f.name}: ${e.message}`); }
+  }
+  document.getElementById('impRespaldo').value = '';
+  toast(`✓ ${ok} respaldo(s) importado(s)` + (errores.length ? ` · ${errores.length} con error` : ''), errores.length ? 'warning' : 'success');
+  if (errores.length) alert('No se importaron:\n' + errores.join('\n'));
 }
 
 function getStudentInfo(){
@@ -2076,9 +2298,7 @@ function loadExamConfig(){
         document.getElementById('durSlider').value = cfg.defaultDurationMinutes;
         updateDurDisplay();
       }
-      driveAbierto       = cfg.evidenciasAbiertas !== false;
       examenCerradoPanel = cfg.examenCerrado === true;
-      renderDriveStatus();
       renderExamenEstado();
       if(!especialesLoaded){
         document.getElementById('especialesTxt').value =
@@ -2347,30 +2567,6 @@ async function toggleExamen(){
   }catch(e){toast('Error: '+e.message,'error')}
 }
 
-function renderDriveStatus(){
-  document.getElementById('driveStatus').textContent='Estado: '+(driveAbierto?'🟢 Abierta':'🔴 Cerrada');
-  const b=document.getElementById('btnDriveToggle');
-  b.textContent=driveAbierto?'Cerrar recepción de evidencias':'Reabrir recepción de evidencias';
-  b.className='btn btn-sm '+(driveAbierto?'btn-danger':'btn-success');
-}
-async function toggleDriveReception(){
-  if(!FIREBASE_ENABLED){toast('Modo demo: no disponible','warning');return}
-  const nuevo=!driveAbierto;
-  if(!confirm(nuevo?'¿Reabrir la recepción de evidencias?':'¿Cerrar la recepción de evidencias?')) return;
-  try{
-    const idToken=await FB.auth.currentUser.getIdToken();
-    const res=await fetch(examConfig.driveEndpoint,{
-      method:"POST",
-      headers:{"Content-Type":"text/plain;charset=utf-8"},
-      body:JSON.stringify({action:"setStatus",idToken,abierto:nuevo})
-    });
-    const j=await res.json();
-    if(!j.ok) throw new Error(j.error);
-    await FB.db.collection("config").doc(examConfig.examId).set({evidenciasAbiertas:nuevo},{merge:true});
-    toast(nuevo?'✓ Recepción reabierta':'✓ Recepción cerrada','success');
-  }catch(e){ toast('Error: '+e.message,'error'); }
-}
-
 /* ============================================================
    REVISIÓN DOCENTE
    ============================================================ */
@@ -2459,7 +2655,7 @@ function abrirRevision(ex){
   });
 
   const evidencia = ex.evidencias && ex.evidencias.length
-    ? ex.evidencias.map(e=>`<a href="${esc(e.url)}" target="_blank" style="display:inline-block;padding:4px 10px;background:#fff;border-radius:4px;margin:2px;text-decoration:none;color:var(--institucional);font-size:.82rem">📄 ${esc(e.nombre)}</a>`).join('')
+    ? ex.evidencias.map(e=>`<span style="display:inline-block;padding:4px 10px;background:#fff;border-radius:4px;margin:2px;color:var(--institucional);font-size:.82rem">📄 ${esc(e.nombre)}</span>`).join('')
     : '<p style="color:var(--muted)">Sin evidencia</p>';
 
   const finalInicial = ex.puntajeFinal != null ? ex.puntajeFinal : Math.round(s.total);
@@ -2494,7 +2690,7 @@ function abrirRevision(ex){
       <textarea id="revComments" class="rev-textarea" placeholder="Retroalimentación general...">${esc(ex.comentarios||'')}</textarea>
     </div>
 
-    <div class="results-section"><h3>📎 Evidencia (Drive)</h3>${evidencia}</div>
+    <div class="results-section"><h3>📎 Evidencia (recibida por correo)</h3>${evidencia}</div>
 
     <div class="results-actions">
       <button class="btn btn-outline" onclick="closeResults()">Cerrar</button>
